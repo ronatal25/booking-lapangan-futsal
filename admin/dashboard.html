@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin — WebGIS Futsal Medan</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink:#04080f; --surface:#0c1220; --panel:#111827;
+            --card:#141e30; --border:rgba(255,255,255,0.07);
+            --muted:rgba(255,255,255,0.4); --text:#d8e4f0;
+            --teal:#0ce8b8; --blue:#3b8df8;
+            --sw:220px; --nav:58px;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);display:flex;min-height:100vh;}
+
+        /* ===== SIDEBAR ===== */
+        .sidebar{
+            width:var(--sw);flex-shrink:0;
+            background:var(--ink);
+            border-right:1px solid var(--border);
+            display:flex;flex-direction:column;
+            position:fixed;top:0;left:0;bottom:0;z-index:200;
+        }
+        .sb-brand{
+            padding:1.1rem 1rem;
+            border-bottom:1px solid var(--border);
+            display:flex;align-items:center;gap:.65rem;
+        }
+        .brand-orb{
+            width:36px;height:36px;flex-shrink:0;
+            background:linear-gradient(135deg,var(--blue),var(--teal));
+            border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem;
+        }
+        .brand-txt{font-family:'Syne',sans-serif;font-weight:800;font-size:.8rem;color:#fff;line-height:1.2;}
+        .brand-txt small{display:block;font-weight:400;font-size:.64rem;color:var(--muted);}
+        .sb-nav{flex:1;padding:.7rem .55rem;overflow-y:auto;}
+        .nav-lbl{font-size:.62rem;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.22);padding:.65rem .65rem .25rem;}
+        .nav-a{
+            display:flex;align-items:center;gap:.65rem;
+            padding:.58rem .7rem;border-radius:9px;
+            color:rgba(255,255,255,.5);font-size:.8rem;
+            text-decoration:none;transition:all .18s;margin-bottom:.1rem;
+        }
+        .nav-a i{width:16px;text-align:center;font-size:.85rem;}
+        .nav-a:hover{background:rgba(255,255,255,.05);color:#fff;}
+        .nav-a.active{
+            background:linear-gradient(135deg,rgba(59,141,248,.18),rgba(12,232,184,.18));
+            color:#fff;border:1px solid rgba(12,232,184,.18);
+        }
+        .nav-a.active i{color:var(--teal);}
+        .sb-foot{padding:.9rem;border-top:1px solid var(--border);}
+        .user-row{display:flex;align-items:center;gap:.55rem;}
+        .user-av{
+            width:32px;height:32px;border-radius:50%;flex-shrink:0;
+            background:linear-gradient(135deg,var(--blue),var(--teal));
+            display:flex;align-items:center;justify-content:center;
+            font-weight:700;font-size:.85rem;color:#fff;
+        }
+        .user-n{font-size:.78rem;font-weight:600;}
+        .user-r{font-size:.64rem;color:var(--muted);}
+        .btn-out{
+            margin-left:auto;background:none;border:none;
+            color:rgba(255,255,255,.25);cursor:pointer;font-size:.85rem;
+            transition:color .2s;
+        }
+        .btn-out:hover{color:#ff6b7a;}
+
+        /* ===== MAIN ===== */
+        .main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+        .topbar{
+            position:sticky;top:0;z-index:100;
+            height:var(--nav);
+            background:rgba(12,18,32,.95);backdrop-filter:blur(14px);
+            border-bottom:1px solid var(--border);
+            display:flex;align-items:center;padding:0 1.4rem;gap:.8rem;
+        }
+        .page-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;}
+        .page-sub{font-size:.72rem;color:var(--muted);margin-left:.35rem;}
+        .tb-right{margin-left:auto;display:flex;gap:.45rem;}
+        .btn-tb{
+            background:rgba(255,255,255,.05);border:1px solid var(--border);
+            color:rgba(255,255,255,.65);border-radius:8px;
+            padding:.32rem .75rem;font-size:.74rem;
+            text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;
+            transition:all .18s;cursor:pointer;
+        }
+        .btn-tb:hover{background:rgba(12,232,184,.1);border-color:var(--teal);color:var(--teal);}
+        .btn-tb.accent{background:linear-gradient(135deg,var(--blue),var(--teal));border:none;color:#fff;}
+        .btn-tb.accent:hover{opacity:.85;color:#fff;}
+
+        /* ===== CONTENT ===== */
+        .content{padding:1.4rem;flex:1;}
+
+        /* Stats grid */
+        .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:1.2rem;}
+        .stat-card{
+            background:var(--card);border:1px solid var(--border);border-radius:13px;
+            padding:1.1rem;display:flex;align-items:center;gap:.9rem;
+            transition:all .2s;
+        }
+        .stat-card:hover{border-color:rgba(12,232,184,.25);transform:translateY(-2px);}
+        .stat-ic{
+            width:46px;height:46px;border-radius:12px;flex-shrink:0;
+            display:flex;align-items:center;justify-content:center;font-size:1.15rem;
+        }
+        .ic-teal{background:rgba(12,232,184,.12);color:var(--teal);}
+        .ic-blue{background:rgba(59,141,248,.12);color:#6faaff;}
+        .ic-ora {background:rgba(251,146,60,.12);color:#fb923c;}
+        .ic-pur {background:rgba(168,85,247,.12);color:#c084fc;}
+        .stat-v{font-family:'Syne',sans-serif;font-weight:800;font-size:1.55rem;line-height:1;}
+        .stat-l{font-size:.7rem;color:var(--muted);margin-top:.2rem;}
+
+        /* Row layout */
+        .dash-row{display:grid;grid-template-columns:1fr 380px;gap:.85rem;}
+
+        /* Cards */
+        .dash-card{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;margin-bottom:.85rem;}
+        .dash-card:last-child{margin-bottom:0;}
+        .dc-head{
+            padding:.85rem 1.1rem;border-bottom:1px solid var(--border);
+            display:flex;align-items:center;justify-content:space-between;
+        }
+        .dc-title{font-weight:600;font-size:.84rem;}
+        .dc-body{padding:1.1rem;}
+
+        /* Table */
+        .adm-table{width:100%;border-collapse:collapse;}
+        .adm-table th{
+            font-size:.68rem;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+            color:var(--muted);padding:.55rem .75rem;
+            border-bottom:1px solid var(--border);text-align:left;
+        }
+        .adm-table td{
+            padding:.65rem .75rem;
+            border-bottom:1px solid rgba(255,255,255,.04);
+            font-size:.79rem;vertical-align:middle;
+        }
+        .adm-table tr:last-child td{border:none;}
+        .adm-table tr:hover td{background:rgba(255,255,255,.02);}
+        .badge-aktif{background:rgba(12,232,184,.12);color:var(--teal);border-radius:5px;padding:.15rem .5rem;font-size:.69rem;}
+
+        /* Bar chart */
+        .bar-row{margin-bottom:.7rem;}
+        .bar-meta{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);margin-bottom:.28rem;}
+        .bar-track{background:rgba(255,255,255,.05);border-radius:4px;height:7px;overflow:hidden;}
+        .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width 1.2s ease;}
+
+        /* Mini map */
+        #miniMap{height:210px;border-radius:9px;overflow:hidden;}
+
+        /* Quick actions */
+        .qa-btn{
+            display:flex;align-items:center;gap:.65rem;
+            padding:.65rem .9rem;border-radius:9px;
+            border:1px solid var(--border);
+            color:rgba(255,255,255,.65);font-size:.8rem;
+            text-decoration:none;transition:all .2s;
+            cursor:pointer;background:rgba(255,255,255,.03);
+            margin-bottom:.5rem;
+        }
+        .qa-btn:last-child{margin:0;}
+        .qa-btn:hover{background:rgba(12,232,184,.08);border-color:rgba(12,232,184,.25);color:var(--teal);}
+        .qa-btn i{width:16px;text-align:center;color:var(--teal);}
+
+        @media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+        @media(max-width:900px){.dash-row{grid-template-columns:1fr;}}
+        @media(max-width:700px){.sidebar{transform:translateX(-100%);}. main{margin-left:0;}}
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+    <div class="sb-brand">
+        <div class="brand-orb">⚽</div>
+        <div class="brand-txt">WebGIS Futsal<small>Admin Panel</small></div>
+    </div>
+    <div class="sb-nav">
+        <div class="nav-lbl">Menu Utama</div>
+        <a href="dashboard.html" class="nav-a active"><i class="fas fa-th-large"></i>Dashboard</a>
+        <a href="lapangan.html" class="nav-a"><i class="fas fa-map-marked-alt"></i>Data Lapangan</a>
+        <a href="kecamatan.html" class="nav-a"><i class="fas fa-layer-group"></i>Kecamatan</a>
+        <div class="nav-lbl">Map & Laporan</div>
+        <a href="../index.html" class="nav-a" target="_blank"><i class="fas fa-globe"></i>Lihat Peta</a>
+        <a href="export.html" class="nav-a"><i class="fas fa-file-pdf"></i>Export PDF</a>
+        <div class="nav-lbl">Akun</div>
+        <a href="profile.html" class="nav-a"><i class="fas fa-user-circle"></i>Profil</a>
+        <a href="#" class="nav-a" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i>Logout</a>
+    </div>
+    <div class="sb-foot">
+        <div class="user-row">
+            <div class="user-av" id="userAv">A</div>
+            <div><div class="user-n" id="userName">Administrator</div><div class="user-r">Admin</div></div>
+            <button class="btn-out" onclick="doLogout()" title="Logout"><i class="fas fa-power-off"></i></button>
+        </div>
+    </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+    <div class="topbar">
+        <div>
+            <span class="page-h"><i class="fas fa-th-large" style="color:var(--teal);margin-right:.45rem"></i>Dashboard</span>
+            <span class="page-sub" id="greeting"></span>
+        </div>
+        <div class="tb-right">
+            <a href="lapangan.html" class="btn-tb accent"><i class="fas fa-plus"></i>Tambah Lapangan</a>
+            <a href="../index.html" target="_blank" class="btn-tb"><i class="fas fa-external-link-alt"></i>Lihat Peta</a>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- Stats -->
+        <div class="stats-grid" id="statsGrid">
+            <!-- filled by JS -->
+        </div>
+
+        <div class="dash-row">
+            <!-- Left col -->
+            <div>
+                <!-- Recent table -->
+                <div class="dash-card">
+                    <div class="dc-head">
+                        <span class="dc-title"><i class="fas fa-clock" style="color:var(--teal);margin-right:.4rem"></i>Lapangan Terbaru</span>
+                        <a href="lapangan.html" class="btn-tb" style="padding:.2rem .55rem;font-size:.68rem">Lihat Semua</a>
+                    </div>
+                    <table class="adm-table" id="recentTable">
+                        <thead><tr><th>Nama Lapangan</th><th>Kecamatan</th><th>Harga/jam</th><th>Status</th></tr></thead>
+                        <tbody id="recentBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Bar chart per kecamatan -->
+                <div class="dash-card">
+                    <div class="dc-head">
+                        <span class="dc-title"><i class="fas fa-chart-bar" style="color:var(--teal);margin-right:.4rem"></i>Sebaran per Kecamatan</span>
+                    </div>
+                    <div class="dc-body" id="barChart"></div>
+                </div>
+            </div>
+
+            <!-- Right col -->
+            <div>
+                <div class="dash-card">
+                    <div class="dc-head">
+                        <span class="dc-title"><i class="fas fa-map" style="color:var(--teal);margin-right:.4rem"></i>Peta Sebaran</span>
+                        <a href="../index.html" target="_blank" class="btn-tb" style="padding:.2rem .55rem;font-size:.68rem">Buka Penuh</a>
+                    </div>
+                    <div style="padding:.75rem"><div id="miniMap"></div></div>
+                </div>
+
+                <div class="dash-card">
+                    <div class="dc-head">
+                        <span class="dc-title"><i class="fas fa-bolt" style="color:var(--teal);margin-right:.4rem"></i>Aksi Cepat</span>
+                    </div>
+                    <div class="dc-body">
+                        <a href="lapangan.html#add" class="qa-btn"><i class="fas fa-plus"></i>Tambah Lapangan Baru</a>
+                        <a href="export.html" class="qa-btn"><i class="fas fa-file-pdf"></i>Export Laporan PDF</a>
+                        <a href="kecamatan.html" class="qa-btn"><i class="fas fa-layer-group"></i>Kelola Kecamatan</a>
+                        <a href="../index.html" target="_blank" class="qa-btn"><i class="fas fa-globe"></i>Lihat WebGIS Publik</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end content -->
+</div><!-- end main -->
+
+<script src="../js/data.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Auth guard
+if (!sessionStorage.getItem('admin_logged')) window.location.href = 'login.html';
+
+const name = sessionStorage.getItem('admin_name') || 'Admin';
+document.getElementById('userName').textContent = name;
+document.getElementById('userAv').textContent = name.charAt(0).toUpperCase();
+
+// Greeting
+const hr = new Date().getHours();
+const greet = hr < 12 ? 'Selamat pagi' : hr < 17 ? 'Selamat siang' : 'Selamat malam';
+document.getElementById('greeting').textContent = `${greet}, ${name}!`;
+
+const lp = getLapangan();
+
+// Stats
+const aktif   = lp.filter(l => l.status === 'aktif').length;
+const kecSet  = new Set(lp.map(l => l.kecamatan)).size;
+const avgHrg  = lp.length ? lp.reduce((s, l) => s + l.harga_sewa, 0) / lp.length : 0;
+
+document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-ic ic-teal"><i class="fas fa-map-marked-alt"></i></div>
+        <div><div class="stat-v">${lp.length}</div><div class="stat-l">Total Lapangan</div></div></div>
+    <div class="stat-card"><div class="stat-ic ic-blue"><i class="fas fa-check-circle"></i></div>
+        <div><div class="stat-v">${aktif}</div><div class="stat-l">Lapangan Aktif</div></div></div>
+    <div class="stat-card"><div class="stat-ic ic-ora"><i class="fas fa-map"></i></div>
+        <div><div class="stat-v">${kecSet}</div><div class="stat-l">Kecamatan</div></div></div>
+    <div class="stat-card"><div class="stat-ic ic-pur"><i class="fas fa-tag"></i></div>
+        <div><div class="stat-v" style="font-size:1rem">${formatRupiah(avgHrg)}</div><div class="stat-l">Rata-rata Harga</div></div></div>
+`;
+
+// Recent table
+const recent = [...lp].slice(0, 6);
+document.getElementById('recentBody').innerHTML = recent.map(r => `
+    <tr>
+        <td style="font-weight:500">${r.nama_lapangan}</td>
+        <td style="color:var(--muted)">${r.kecamatan}</td>
+        <td style="color:var(--teal)">${formatRupiah(r.harga_sewa)}</td>
+        <td><span class="badge-aktif">${r.status}</span></td>
+    </tr>`).join('');
+
+// Bar chart per kecamatan
+const kecMap = {};
+lp.forEach(l => kecMap[l.kecamatan] = (kecMap[l.kecamatan] || 0) + 1);
+const maxVal = Math.max(...Object.values(kecMap));
+document.getElementById('barChart').innerHTML = Object.entries(kecMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([kec, jml]) => `
+    <div class="bar-row">
+        <div class="bar-meta"><span>${kec}</span><span>${jml} lapangan</span></div>
+        <div class="bar-track"><div class="bar-fill" data-w="${(jml/maxVal*100).toFixed(1)}" style="width:0%"></div></div>
+    </div>`).join('');
+
+// Animate bars
+setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(el => el.style.width = el.dataset.w + '%');
+}, 200);
+
+// Mini map
+const miniMap = L.map('miniMap', { zoomControl: false, scrollWheelZoom: false }).setView([3.5812, 98.6758], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(miniMap);
+lp.forEach(l => {
+    L.circleMarker([l.latitude, l.longitude], {
+        radius: 7, fillColor: '#0ce8b8', color: '#fff', weight: 2, fillOpacity: .9
+    }).bindPopup(`<b style="color:#fff">${l.nama_lapangan}</b>`).addTo(miniMap);
+});
+
+function doLogout() {
+    sessionStorage.clear();
+    window.location.href = 'login.html';
+}
+</script>
+</body>
+</html>

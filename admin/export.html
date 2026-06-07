@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Export PDF — WebGIS Futsal Medan</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{--ink:#04080f;--surface:#0c1220;--card:#141e30;--border:rgba(255,255,255,0.07);--muted:rgba(255,255,255,0.4);--text:#d8e4f0;--teal:#0ce8b8;--blue:#3b8df8;--sw:220px;}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);display:flex;min-height:100vh;}
+        .sidebar{width:var(--sw);flex-shrink:0;background:var(--ink);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;}
+        .sb-brand{padding:1.1rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.65rem;}
+        .brand-orb{width:36px;height:36px;flex-shrink:0;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem;}
+        .brand-txt{font-family:'Syne',sans-serif;font-weight:800;font-size:.8rem;color:#fff;line-height:1.2;}
+        .brand-txt small{display:block;font-weight:400;font-size:.64rem;color:var(--muted);}
+        .sb-nav{flex:1;padding:.7rem .55rem;}
+        .nav-lbl{font-size:.62rem;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.22);padding:.65rem .65rem .25rem;}
+        .nav-a{display:flex;align-items:center;gap:.65rem;padding:.58rem .7rem;border-radius:9px;color:rgba(255,255,255,.5);font-size:.8rem;text-decoration:none;transition:all .18s;margin-bottom:.1rem;}
+        .nav-a i{width:16px;text-align:center;font-size:.85rem;}
+        .nav-a:hover{background:rgba(255,255,255,.05);color:#fff;}
+        .nav-a.active{background:linear-gradient(135deg,rgba(59,141,248,.18),rgba(12,232,184,.18));color:#fff;border:1px solid rgba(12,232,184,.18);}
+        .nav-a.active i{color:var(--teal);}
+        .main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;}
+        .topbar{position:sticky;top:0;z-index:100;height:58px;background:rgba(12,18,32,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.4rem;gap:.8rem;}
+        .page-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;}
+        .tb-right{margin-left:auto;display:flex;gap:.5rem;}
+        .btn-tb{background:rgba(255,255,255,.05);border:1px solid var(--border);color:rgba(255,255,255,.65);border-radius:8px;padding:.32rem .75rem;font-size:.74rem;text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;transition:all .18s;cursor:pointer;}
+        .btn-tb:hover{background:rgba(12,232,184,.1);border-color:var(--teal);color:var(--teal);}
+        .btn-print{background:linear-gradient(135deg,#dc2626,#ef4444);border:none;border-radius:8px;padding:.38rem .9rem;color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:.38rem;}
+        .content{padding:1.4rem;flex:1;}
+
+        /* PDF Preview */
+        #pdfDoc{background:#fff;color:#111;max-width:960px;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+        .pdf-hd{background:linear-gradient(135deg,#0b1e4d,#0a4a8a);padding:22px 30px;color:#fff;}
+        .pdf-logo-row{display:flex;align-items:center;gap:14px;margin-bottom:8px;}
+        .pdf-icon{width:50px;height:50px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;}
+        .pdf-title-txt{font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;line-height:1.3;}
+        .pdf-sub{font-size:.74rem;opacity:.6;margin-top:2px;}
+        .pdf-meta{display:flex;gap:20px;margin-top:10px;font-size:.72rem;opacity:.55;}
+        .pdf-body{padding:22px 30px;}
+        .pdf-sec{font-family:'Syne',sans-serif;font-weight:700;font-size:.76rem;color:#1d4ed8;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #1d4ed8;padding-bottom:5px;margin-bottom:12px;}
+        .pdf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+        .pdf-stat{border:1px solid #e0e0e0;border-radius:8px;padding:9px 12px;text-align:center;}
+        .pdf-stat-v{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;color:#1d4ed8;}
+        .pdf-stat-l{font-size:.66rem;color:#666;margin-top:2px;}
+        .pdf-table{width:100%;border-collapse:collapse;font-size:.72rem;margin-bottom:18px;}
+        .pdf-table th{background:#0b1e4d;color:#fff;padding:7px 9px;text-align:left;font-size:.66rem;font-weight:600;}
+        .pdf-table td{padding:6px 9px;border-bottom:1px solid #f0f0f0;vertical-align:top;}
+        .pdf-table tr:nth-child(even) td{background:#f7f9ff;}
+        .pdf-badge{background:#dcfce7;color:#15803d;border-radius:4px;padding:2px 5px;font-size:.62rem;font-weight:600;}
+        .pdf-ft{background:#f5f5f5;padding:10px 30px;text-align:center;font-size:.66rem;color:#999;border-top:1px solid #e5e5e5;}
+
+        @media print {
+            body{background:#fff !important;}
+            .sidebar,.main>.topbar,.tb-right{display:none !important;}
+            .main{margin-left:0 !important;}
+            .content{padding:0 !important;}
+            #pdfDoc{box-shadow:none;border-radius:0;max-width:100%;}
+            @page{size:A4 landscape;margin:1cm;}
+        }
+    </style>
+</head>
+<body>
+<nav class="sidebar">
+    <div class="sb-brand"><div class="brand-orb">⚽</div><div class="brand-txt">WebGIS Futsal<small>Admin Panel</small></div></div>
+    <div class="sb-nav">
+        <div class="nav-lbl">Menu Utama</div>
+        <a href="dashboard.html" class="nav-a"><i class="fas fa-th-large"></i>Dashboard</a>
+        <a href="lapangan.html" class="nav-a"><i class="fas fa-map-marked-alt"></i>Data Lapangan</a>
+        <a href="kecamatan.html" class="nav-a"><i class="fas fa-layer-group"></i>Kecamatan</a>
+        <div class="nav-lbl">Map & Laporan</div>
+        <a href="../index.html" class="nav-a" target="_blank"><i class="fas fa-globe"></i>Lihat Peta</a>
+        <a href="export.html" class="nav-a active"><i class="fas fa-file-pdf"></i>Export PDF</a>
+        <div class="nav-lbl">Akun</div>
+        <a href="profile.html" class="nav-a"><i class="fas fa-user-circle"></i>Profil</a>
+        <a href="#" class="nav-a" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i>Logout</a>
+    </div>
+</nav>
+<div class="main">
+    <div class="topbar">
+        <span class="page-h"><i class="fas fa-file-pdf" style="color:var(--teal);margin-right:.45rem"></i>Export PDF</span>
+        <div class="tb-right">
+            <button class="btn-print" onclick="window.print()"><i class="fas fa-print"></i>Print / Save PDF</button>
+            <a href="lapangan.html" class="btn-tb"><i class="fas fa-arrow-left"></i>Kembali</a>
+        </div>
+    </div>
+    <div class="content">
+        <div id="pdfDoc"></div>
+    </div>
+</div>
+<script src="../js/data.js"></script>
+<script>
+if (!sessionStorage.getItem('admin_logged')) window.location.href = 'login.html';
+
+const lp    = getLapangan().filter(l => l.status === 'aktif');
+const today = new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+// Stats
+const avgHrg = lp.length ? lp.reduce((s, l) => s + l.harga_sewa, 0) / lp.length : 0;
+const kecMap = {};
+lp.forEach(l => kecMap[l.kecamatan] = (kecMap[l.kecamatan] || 0) + 1);
+
+const kecRows = Object.entries(kecMap).sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>
+    `<tr><td>${i+1}</td><td>${k}</td><td>${v}</td><td>${(v/lp.length*100).toFixed(1)}%</td></tr>`
+).join('');
+
+const lpRows = lp.map((l, i) => `
+    <tr>
+        <td>${i+1}</td>
+        <td><strong>${l.nama_lapangan}</strong></td>
+        <td>${l.alamat}</td>
+        <td>${l.kecamatan}</td>
+        <td>${l.nomor_telepon}</td>
+        <td>${formatRupiah(l.harga_sewa)}</td>
+        <td>${l.jam_operasional}</td>
+        <td>${l.latitude.toFixed(5)}, ${l.longitude.toFixed(5)}</td>
+        <td><span class="pdf-badge">${l.status}</span></td>
+    </tr>`).join('');
+
+document.getElementById('pdfDoc').innerHTML = `
+    <div class="pdf-hd">
+        <div class="pdf-logo-row">
+            <div class="pdf-icon">⚽</div>
+            <div>
+                <div class="pdf-title-txt">Sistem Informasi Geografis<br>Pemetaan Lapangan Futsal Terdekat</div>
+                <div class="pdf-sub">Daerah Medan Padang Bulan — Berbasis Web</div>
+            </div>
+        </div>
+        <div class="pdf-meta">
+            <span>📅 Dicetak: ${today}</span>
+            <span>📍 Wilayah: Medan Padang Bulan &amp; Sekitarnya</span>
+            <span>🗂️ Total Data: ${lp.length} Lapangan</span>
+        </div>
+    </div>
+
+    <div class="pdf-body">
+        <div class="pdf-sec">Ringkasan Data</div>
+        <div class="pdf-stats">
+            <div class="pdf-stat"><div class="pdf-stat-v">${lp.length}</div><div class="pdf-stat-l">Total Lapangan Aktif</div></div>
+            <div class="pdf-stat"><div class="pdf-stat-v">${Object.keys(kecMap).length}</div><div class="pdf-stat-l">Kecamatan</div></div>
+            <div class="pdf-stat"><div class="pdf-stat-v" style="font-size:.95rem">${formatRupiah(avgHrg)}</div><div class="pdf-stat-l">Rata-rata Harga/jam</div></div>
+        </div>
+
+        <div class="pdf-sec">Sebaran per Kecamatan</div>
+        <table class="pdf-table" style="margin-bottom:18px">
+            <thead><tr><th>No</th><th>Kecamatan</th><th>Jumlah</th><th>Persentase</th></tr></thead>
+            <tbody>${kecRows}</tbody>
+        </table>
+
+        <div class="pdf-sec">Data Lapangan Futsal</div>
+        <table class="pdf-table">
+            <thead><tr><th>No</th><th>Nama Lapangan</th><th>Alamat</th><th>Kecamatan</th><th>Telepon</th><th>Harga/jam</th><th>Jam Buka</th><th>Koordinat</th><th>Status</th></tr></thead>
+            <tbody>${lpRows}</tbody>
+        </table>
+    </div>
+
+    <div class="pdf-ft">
+        Dokumen ini digenerate oleh WebGIS Futsal Medan &bull; ${today} &bull;
+        Sistem Informasi Geografis Pemetaan Lapangan Futsal Terdekat di Medan Padang Bulan Berbasis Web
+    </div>`;
+
+function doLogout() { sessionStorage.clear(); window.location.href = 'login.html'; }
+</script>
+</body>
+</html>

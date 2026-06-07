@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Kecamatan — WebGIS Futsal Medan</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{--ink:#04080f;--surface:#0c1220;--panel:#111827;--card:#141e30;--border:rgba(255,255,255,0.07);--muted:rgba(255,255,255,0.4);--text:#d8e4f0;--teal:#0ce8b8;--blue:#3b8df8;--sw:220px;--nav:58px;}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);display:flex;min-height:100vh;}
+        .sidebar{width:var(--sw);flex-shrink:0;background:var(--ink);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;}
+        .sb-brand{padding:1.1rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.65rem;}
+        .brand-orb{width:36px;height:36px;flex-shrink:0;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.95rem;}
+        .brand-txt{font-family:'Syne',sans-serif;font-weight:800;font-size:.8rem;color:#fff;line-height:1.2;}
+        .brand-txt small{display:block;font-weight:400;font-size:.64rem;color:var(--muted);}
+        .sb-nav{flex:1;padding:.7rem .55rem;}
+        .nav-lbl{font-size:.62rem;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.22);padding:.65rem .65rem .25rem;}
+        .nav-a{display:flex;align-items:center;gap:.65rem;padding:.58rem .7rem;border-radius:9px;color:rgba(255,255,255,.5);font-size:.8rem;text-decoration:none;transition:all .18s;margin-bottom:.1rem;}
+        .nav-a i{width:16px;text-align:center;font-size:.85rem;}
+        .nav-a:hover{background:rgba(255,255,255,.05);color:#fff;}
+        .nav-a.active{background:linear-gradient(135deg,rgba(59,141,248,.18),rgba(12,232,184,.18));color:#fff;border:1px solid rgba(12,232,184,.18);}
+        .nav-a.active i{color:var(--teal);}
+        .sb-foot{padding:.9rem;border-top:1px solid var(--border);}
+        .user-row{display:flex;align-items:center;gap:.55rem;}
+        .user-av{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;color:#fff;}
+        .user-n{font-size:.78rem;font-weight:600;}
+        .user-r{font-size:.64rem;color:var(--muted);}
+        .main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;}
+        .topbar{position:sticky;top:0;z-index:100;height:var(--nav);background:rgba(12,18,32,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.4rem;gap:.8rem;}
+        .page-h{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;}
+        .tb-right{margin-left:auto;}
+        .btn-tb{background:rgba(255,255,255,.05);border:1px solid var(--border);color:rgba(255,255,255,.65);border-radius:8px;padding:.32rem .75rem;font-size:.74rem;text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;transition:all .18s;cursor:pointer;}
+        .btn-tb:hover{background:rgba(12,232,184,.1);border-color:var(--teal);color:var(--teal);}
+        .btn-tb.accent{background:linear-gradient(135deg,var(--blue),var(--teal));border:none;color:#fff;}
+        .content{padding:1.4rem;flex:1;}
+        .grid2{display:grid;grid-template-columns:1fr 320px;gap:1rem;}
+        .card{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;}
+        .card-head{padding:.85rem 1.1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+        .card-title{font-weight:600;font-size:.84rem;}
+        .adm-table{width:100%;border-collapse:collapse;}
+        .adm-table th{font-size:.68rem;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:.6rem .85rem;border-bottom:1px solid var(--border);}
+        .adm-table td{padding:.65rem .85rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem;}
+        .adm-table tr:last-child td{border:none;}
+        .badge-count{background:rgba(12,232,184,.1);color:var(--teal);border-radius:5px;padding:.15rem .5rem;font-size:.7rem;}
+        .act-btn{border:none;border-radius:6px;padding:.22rem .52rem;font-size:.72rem;cursor:pointer;display:inline-flex;align-items:center;gap:.28rem;transition:all .18s;}
+        .act-edit{background:rgba(59,141,248,.15);color:#6faaff;}
+        .act-del{background:rgba(239,68,68,.15);color:#fca5a5;}
+        .form-label{display:block;color:rgba(255,255,255,.65);font-size:.78rem;font-weight:500;margin-bottom:.3rem;}
+        .form-input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:.58rem .85rem;color:#fff;font-size:.82rem;font-family:'DM Sans',sans-serif;}
+        .form-input:focus{outline:none;border-color:var(--teal);}
+        .form-input::placeholder{color:rgba(255,255,255,.22);}
+        .btn-save{background:linear-gradient(135deg,var(--blue),var(--teal));border:none;border-radius:9px;padding:.6rem 1.2rem;color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer;}
+        .btn-cancel{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:9px;padding:.6rem .9rem;color:var(--muted);font-size:.8rem;cursor:pointer;margin-left:.4rem;}
+        .alert-s{background:rgba(12,232,184,.1);border:1px solid rgba(12,232,184,.2);color:var(--teal);border-radius:9px;padding:.6rem .85rem;font-size:.78rem;margin-bottom:.9rem;display:none;}
+    </style>
+</head>
+<body>
+<nav class="sidebar">
+    <div class="sb-brand"><div class="brand-orb">⚽</div><div class="brand-txt">WebGIS Futsal<small>Admin Panel</small></div></div>
+    <div class="sb-nav">
+        <div class="nav-lbl">Menu Utama</div>
+        <a href="dashboard.html" class="nav-a"><i class="fas fa-th-large"></i>Dashboard</a>
+        <a href="lapangan.html" class="nav-a"><i class="fas fa-map-marked-alt"></i>Data Lapangan</a>
+        <a href="kecamatan.html" class="nav-a active"><i class="fas fa-layer-group"></i>Kecamatan</a>
+        <div class="nav-lbl">Map & Laporan</div>
+        <a href="../index.html" class="nav-a" target="_blank"><i class="fas fa-globe"></i>Lihat Peta</a>
+        <a href="export.html" class="nav-a"><i class="fas fa-file-pdf"></i>Export PDF</a>
+        <div class="nav-lbl">Akun</div>
+        <a href="profile.html" class="nav-a"><i class="fas fa-user-circle"></i>Profil</a>
+        <a href="#" class="nav-a" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i>Logout</a>
+    </div>
+    <div class="sb-foot"><div class="user-row">
+        <div class="user-av" id="userAv">A</div>
+        <div><div class="user-n" id="userName">Admin</div><div class="user-r">Administrator</div></div>
+    </div></div>
+</nav>
+<div class="main">
+    <div class="topbar">
+        <span class="page-h"><i class="fas fa-layer-group" style="color:var(--teal);margin-right:.45rem"></i>Kecamatan</span>
+        <div class="tb-right"><button class="btn-tb accent" onclick="showAddForm()"><i class="fas fa-plus"></i>Tambah</button></div>
+    </div>
+    <div class="content">
+        <div id="alertBox" class="alert-s"></div>
+        <div class="grid2">
+            <div class="card">
+                <div class="card-head"><span class="card-title">Daftar Kecamatan</span></div>
+                <table class="adm-table"><thead>
+                    <tr><th>#</th><th>Nama Kecamatan</th><th>Kode</th><th>Jml Lapangan</th><th>Aksi</th></tr>
+                </thead><tbody id="kecBody"></tbody></table>
+            </div>
+            <div class="card" id="kecForm">
+                <div class="card-head"><span class="card-title" id="formTitle">Tambah Kecamatan</span></div>
+                <div style="padding:1.1rem">
+                    <div style="margin-bottom:.65rem">
+                        <label class="form-label">Nama Kecamatan *</label>
+                        <input type="text" id="fNama" class="form-input" placeholder="Medan Baru">
+                    </div>
+                    <div style="margin-bottom:.9rem">
+                        <label class="form-label">Kode</label>
+                        <input type="text" id="fKode" class="form-input" placeholder="MDN-01">
+                    </div>
+                    <button class="btn-save" onclick="saveKec()"><i class="fas fa-save" style="margin-right:.3rem"></i>Simpan</button>
+                    <button class="btn-cancel" onclick="resetForm()">Batal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+if (!sessionStorage.getItem('admin_logged')) window.location.href = 'login.html';
+document.getElementById('userName').textContent = sessionStorage.getItem('admin_name') || 'Admin';
+document.getElementById('userAv').textContent = (sessionStorage.getItem('admin_name') || 'A').charAt(0).toUpperCase();
+
+const DEFAULT_KEC = [
+    {id:1,nama:'Medan Baru',kode:'MDN-01'},
+    {id:2,nama:'Medan Selayang',kode:'MDN-02'},
+    {id:3,nama:'Medan Johor',kode:'MDN-03'},
+    {id:4,nama:'Medan Polonia',kode:'MDN-04'},
+    {id:5,nama:'Medan Tuntungan',kode:'MDN-05'},
+    {id:6,nama:'Medan Sunggal',kode:'MDN-06'},
+];
+
+function getKec() { return JSON.parse(localStorage.getItem('kec_data') || 'null') || DEFAULT_KEC; }
+function saveKec2(d) { localStorage.setItem('kec_data', JSON.stringify(d)); }
+
+let editId = null;
+
+function renderKec() {
+    const kec = getKec();
+    const lp  = getLapangan();
+    document.getElementById('kecBody').innerHTML = kec.map((k, i) => {
+        const cnt = lp.filter(l => l.kecamatan === k.nama).length;
+        return `<tr>
+            <td>${i+1}</td>
+            <td style="font-weight:500">${k.nama}</td>
+            <td style="color:var(--muted)">${k.kode || '-'}</td>
+            <td><span class="badge-count">${cnt}</span></td>
+            <td>
+                <button class="act-btn act-edit" onclick="editKec(${k.id})"><i class="fas fa-edit"></i>Edit</button>
+                <button class="act-btn act-del" onclick="delKec(${k.id},'${k.nama}')"><i class="fas fa-trash"></i>Hapus</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+renderKec();
+
+function showAddForm() { resetForm(); document.getElementById('formTitle').textContent = 'Tambah Kecamatan'; }
+
+function editKec(id) {
+    const k = getKec().find(k => k.id === id);
+    editId = id;
+    document.getElementById('fNama').value = k.nama;
+    document.getElementById('fKode').value = k.kode || '';
+    document.getElementById('formTitle').textContent = 'Edit Kecamatan';
+}
+
+function saveKec() {
+    const nama = document.getElementById('fNama').value.trim();
+    const kode = document.getElementById('fKode').value.trim();
+    if (!nama) { alert('Nama kecamatan wajib diisi!'); return; }
+    let data = getKec();
+    if (editId) {
+        data = data.map(k => k.id === editId ? { ...k, nama, kode } : k);
+    } else {
+        data.push({ id: Date.now(), nama, kode });
+    }
+    saveKec2(data);
+    showAlert('Data kecamatan berhasil disimpan!');
+    resetForm();
+    renderKec();
+}
+
+function delKec(id, nama) {
+    Swal.fire({
+        title:'Hapus?',html:`Hapus kecamatan <strong>${nama}</strong>?`,
+        icon:'warning',showCancelButton:true,
+        confirmButtonText:'Hapus',cancelButtonText:'Batal',
+        confirmButtonColor:'#ef4444',background:'#141e30',color:'#d8e4f0',iconColor:'#fca5a5'
+    }).then(r => {
+        if(r.isConfirmed) {
+            saveKec2(getKec().filter(k => k.id !== id));
+            renderKec();
+            showAlert('Kecamatan berhasil dihapus!');
+        }
+    });
+}
+
+function resetForm() {
+    editId = null;
+    document.getElementById('fNama').value = '';
+    document.getElementById('fKode').value = '';
+    document.getElementById('formTitle').textContent = 'Tambah Kecamatan';
+}
+
+function showAlert(msg) {
+    const el = document.getElementById('alertBox');
+    el.textContent = '✅ ' + msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3500);
+}
+
+function doLogout() { sessionStorage.clear(); window.location.href = 'login.html'; }
+</script>
+</body>
+</html>

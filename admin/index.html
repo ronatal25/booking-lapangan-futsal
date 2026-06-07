@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin — WebGIS Futsal Medan</title>
+</head>
+<body>
+<script>
+    if (sessionStorage.getItem('admin_logged')) {
+        window.location.href = 'dashboard.html';
+    } else {
+        window.location.href = 'login.html';
+    }
+</script>
+</body>
+</html>
